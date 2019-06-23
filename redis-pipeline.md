@@ -197,8 +197,8 @@ public void writeIntCrLf(int value) throws IOException {
 //  省略其余源码
 }
 ```
-其中`8192`即RedisOutputBuffer（jedis输出缓冲区）大小限制，但pipeline中堆积的命令超过此值时（`RedisOutputStream`中所有的write操作都有检测此限制，当达到时，会调用`flushBuffer()`），
-jedis-client会将缓冲区中的值发送给redis-server。  
+其中`8192`即RedisOutputBuffer（jedis输出缓冲区）大小限制，当pipeline中堆积的命令超过此值时，jedis-client会将缓冲区中的值发送给redis-server。  
+（`RedisOutputStream`中所有的write操作都有检测此限制，当达到时，会调用`flushBuffer()`）  
 （另外，可以通过redis的slowlog命令查看执行顺序）
 
 #### 1. jedis 是以完整的 RESP命令组 发送的请求数据吗？  
@@ -228,8 +228,8 @@ size++;
 我可能是会是`Integer.toString(it).length()`，但对比分析发现，redis源码中的这种方式实在好太多。
 
 #### 2. jedis-pipeline 什么时候会去read redis响应的结果？
-通过对pipeline技术的理解，jedis在发送请求命令结束前，是不会去read redis响应的结果。
-此时redis响应的结果，保存在jedis端的接收缓冲区中。
+通过对pipeline技术的理解，jedis在发送请求命令结束前，是不会去read redis响应的结果（但是会接收redis的响应结果）。  
+此时redis响应的结果，保存在jedis端的接收缓冲区中。  
 如果当jedis端的接收缓冲区占满，jedis会通知redis `win=0`，此时redis不会再发送结果给jedis端，转而把响应结果保存在redis端的输出缓冲区中（相关：redis.conf -> client-output-buffer-limit）。
 
 当jedis请求命令发送完毕后，jedis会去read jedis端接收缓冲区的数据。
